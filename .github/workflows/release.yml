@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      BEDLAM_CERT_SHA256: 53dc7856de56620d6428a344662ee0b3c3bf5d09faa16312534945044ba2d109
+      BEDLAM_CERT_SHA256: f3285fd7f37ff95a896915417fcd9254c34ec528a582b56bf8080ffa8b08524d
       HAS_SIGNING_SECRETS: ${{ secrets.BEDLAM_STORE_BASE64 != '' && secrets.BEDLAM_STORE_PASSWORD != '' && secrets.BEDLAM_KEY_ALIAS != '' && secrets.BEDLAM_KEY_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
