@@ -1,0 +1,65 @@
+package org.aetheria.vpn.core.appfilter.data
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import me.tatarka.inject.annotations.Inject
+import org.aetheria.vpn.core.appfilter.domain.model.AppFilter
+import org.aetheria.vpn.core.appfilter.domain.model.AppFilterMode
+import org.aetheria.vpn.core.appfilter.domain.repository.AppFilterRepository
+import org.aetheria.vpn.core.profile.data.local.AppSettingsDao
+import org.aetheria.vpn.core.profile.data.local.AppSettingsEntity
+
+@Inject
+class AppFilterRepositoryImpl(
+    private val dao: AppSettingsDao,
+) : AppFilterRepository {
+
+    private val mutex = Mutex()
+
+    override fun observe(): Flow<AppFilter> =
+        dao.observe()
+            .map { it?.toAppFilter() ?: AppFilter() }
+            .distinctUntilChanged()
+
+    override suspend fun get(): AppFilter =
+        dao.get()?.toAppFilter() ?: AppFilter()
+
+    override suspend fun setMode(mode: AppFilterMode) =
+        dao.setAppFilterMode(mode.toStorage())
+
+    override suspend fun setPackages(packages: Set<String>) =
+        dao.setAppFilterPackages(packages.joinToString(SEPARATOR))
+
+    override suspend fun togglePackage(pkg: String) = mutex.withLock {
+        val packages = (dao.get()?.appFilterPackages ?: "").toPackageSet()
+        val updated = if (pkg in packages) packages - pkg else packages + pkg
+        dao.setAppFilterPackages(updated.joinToString(SEPARATOR))
+    }
+
+    private fun AppSettingsEntity.toAppFilter(): AppFilter = AppFilter(
+        mode = appFilterMode.toAppFilterMode(),
+        packages = appFilterPackages.toPackageSet(),
+    )
+
+    companion object {
+        private const val SEPARATOR = ","
+    }
+}
+
+private fun AppFilterMode.toStorage(): String = when (this) {
+    AppFilterMode.All -> "ALL"
+    AppFilterMode.Allowlist -> "ALLOWLIST"
+    AppFilterMode.Blocklist -> "BLOCKLIST"
+}
+
+private fun String.toAppFilterMode(): AppFilterMode = when (this) {
+    "ALLOWLIST" -> AppFilterMode.Allowlist
+    "BLOCKLIST" -> AppFilterMode.Blocklist
+    else -> AppFilterMode.All
+}
+
+private fun String.toPackageSet(): Set<String> =
+    if (isEmpty()) emptySet() else split(',').filter { it.isNotEmpty() }.toSet()

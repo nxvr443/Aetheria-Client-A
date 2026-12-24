@@ -1,0 +1,34 @@
+package org.aetheria.vpn.feature.routing.presentation
+
+import com.arkivanov.mvikotlin.core.store.Store
+import org.aetheria.vpn.core.routing.domain.model.DirectRouteSource
+import org.aetheria.vpn.core.routing.domain.model.DnsMode
+import org.aetheria.vpn.core.routing.domain.model.Ipv6Mode
+import org.aetheria.vpn.core.routing.domain.model.RoutingConfig
+import org.aetheria.hysteria.api.DnsTransport
+
+interface RoutingStore : Store<RoutingStore.Intent, RoutingStore.State, Nothing> {
+
+    sealed interface Intent {
+        data class SetBypassLan(val enabled: Boolean) : Intent
+        data class SetIpv6Mode(val mode: Ipv6Mode) : Intent
+        data class SetDnsMode(val mode: DnsMode) : Intent
+        data class SetDnsTransport(val transport: DnsTransport) : Intent
+        data class SetCustomDns(val servers: List<String>) : Intent
+        data class SetDirectDnsMode(val mode: DnsMode) : Intent
+        data class SetDirectDnsTransport(val transport: DnsTransport) : Intent
+        data class SetDirectCustomDns(val servers: List<String>) : Intent
+        data class SetDnsCacheEnabled(val enabled: Boolean) : Intent
+        data class SetMtu(val mtu: Int) : Intent
+        data class AddSource(val source: DirectRouteSource) : Intent
+        data class RemoveSource(val id: String) : Intent
+        data class SetSourceEnabled(val id: String, val enabled: Boolean) : Intent
+        data class AddPreset(val presetId: String) : Intent
+        data object RefreshAll : Intent
+    }
+
+    data class State(
+        val config: RoutingConfig = RoutingConfig(),
+        val isRefreshing: Boolean = false,
+    )
+}

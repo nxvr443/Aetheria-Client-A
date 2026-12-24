@@ -1,0 +1,385 @@
+package org.aetheria.vpn.feature.appselection.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import org.aetheria.vpn.R
+import org.aetheria.vpn.core.appfilter.domain.model.AppFilterMode
+import org.aetheria.vpn.core.appfilter.domain.model.InstalledApp
+import org.aetheria.vpn.feature.appselection.presentation.AppIconCache
+import org.aetheria.vpn.feature.appselection.presentation.AppSelectionComponent
+import org.aetheria.vpn.ui.theme.spacing
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AppSelectionContent(component: AppSelectionComponent, modifier: Modifier = Modifier) {
+    val state by component.state.collectAsState()
+    var searchVisible by rememberSaveable { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+    val isAllMode = state.mode == AppFilterMode.All
+
+    fun hideSearch() {
+        searchVisible = false
+        component.onQueryChanged("")
+    }
+
+    LaunchedEffect(isAllMode) {
+        if (isAllMode) hideSearch()
+    }
+    LaunchedEffect(searchVisible) {
+        if (searchVisible) {
+            delay(100)
+            focusRequester.requestFocus()
+        }
+    }
+
+    BackHandler(enabled = searchVisible) { hideSearch() }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            AppSelectionTopBar(
+                searchVisible = searchVisible,
+                query = state.query,
+                onQueryChange = component::onQueryChanged,
+                onToggleSearch = { searchVisible = true },
+                onCloseSearch = ::hideSearch,
+                onBack = component::onBackPressed,
+                showSearchButton = !isAllMode,
+                focusRequester = focusRequester,
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            ModeChips(
+                selected = state.mode.takeIf { state.isFilterLoaded },
+                onSelect = component::onModeSelected,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = MaterialTheme.spacing.large,
+                        vertical = MaterialTheme.spacing.small,
+                    ),
+            )
+            when {
+                state.isFilterLoaded && isAllMode -> AllModeHint()
+                state.isLoading -> LoadingBox()
+                else -> AppsList(
+                    apps = state.filteredApps,
+                    selected = state.selectedPackages,
+                    iconCache = component.iconCache,
+                    onToggle = component::onTogglePackage,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun AppSelectionTopBar(
+    searchVisible: Boolean,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onToggleSearch: () -> Unit,
+    onCloseSearch: () -> Unit,
+    onBack: () -> Unit,
+    showSearchButton: Boolean,
+    focusRequester: FocusRequester,
+) {
+    TopAppBar(
+        navigationIcon = {
+            IconButton(onClick = if (searchVisible) onCloseSearch else onBack) {
+                Icon(
+                    painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = stringResource(R.string.action_back),
+                )
+            }
+        },
+        title = {
+            AnimatedContent(
+                targetState = searchVisible,
+                transitionSpec = {
+                    if (targetState) {
+                        (fadeIn() + slideInHorizontally { it / 3 }) togetherWith
+                                (fadeOut() + slideOutHorizontally { -it / 3 })
+                    } else {
+                        (fadeIn() + slideInHorizontally { -it / 3 }) togetherWith
+                                (fadeOut() + slideOutHorizontally { it / 3 })
+                    }
+                },
+                label = "search-toggle",
+            ) { isSearching ->
+                if (isSearching) {
+                    BasicTextField(
+                        value = query,
+                        onValueChange = onQueryChange,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        singleLine = true,
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester),
+                        decorationBox = { innerTextField ->
+                            if (query.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.app_selection_search_hint),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            innerTextField()
+                        },
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.app_selection_title),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                    )
+                }
+            }
+        },
+        actions = {
+            AnimatedVisibility(
+                visible = !searchVisible && showSearchButton,
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut(),
+            ) {
+                IconButton(onClick = onToggleSearch) {
+                    Icon(
+                        painterResource(R.drawable.ic_search),
+                        contentDescription = stringResource(R.string.app_selection_search_cd),
+                    )
+                }
+            }
+            AnimatedVisibility(
+                visible = searchVisible && query.isNotEmpty(),
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut(),
+            ) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.app_selection_clear_search_cd),
+                    )
+                }
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ModeChips(
+    selected: AppFilterMode?,
+    onSelect: (AppFilterMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val modes = AppFilterMode.entries
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        modes.forEachIndexed { index, mode ->
+            ToggleButton(
+                checked = selected == mode,
+                onCheckedChange = { if (it) onSelect(mode) },
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { role = Role.RadioButton },
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+            ) {
+                Text(
+                    text = stringResource(mode.labelRes()),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun LoadingBox() {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularWavyProgressIndicator()
+    }
+}
+
+@Composable
+internal fun AllModeHint() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(MaterialTheme.spacing.large),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.app_selection_all_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun AppsList(
+    apps: List<InstalledApp>,
+    selected: Set<String>,
+    iconCache: AppIconCache,
+    onToggle: (String) -> Unit,
+) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        items(apps, key = InstalledApp::packageName) { app ->
+            AppRow(
+                app = app,
+                isSelected = app.packageName in selected,
+                iconCache = iconCache,
+                onToggle = { onToggle(app.packageName) },
+                modifier = Modifier.animateItem(),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AppRow(
+    app: InstalledApp,
+    isSelected: Boolean,
+    iconCache: AppIconCache,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val iconSizePx = with(LocalDensity.current) { AppIconSize.roundToPx() }
+    val icon by produceState(
+        initialValue = iconCache.cached(app.packageName, iconSizePx),
+        app.packageName,
+        iconSizePx,
+    ) {
+        value = iconCache.load(app.packageName, iconSizePx)
+    }
+
+    @Suppress("DEPRECATION")
+    ListItem(
+        headlineContent = {
+            Text(
+                text = app.label,
+                style = if (isSelected) {
+                    MaterialTheme.typography.titleMediumEmphasized
+                } else {
+                    MaterialTheme.typography.titleMedium
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        supportingContent = {
+            Text(
+                text = app.packageName,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingContent = {
+            Box(modifier = Modifier.size(AppIconSize), contentAlignment = Alignment.Center) {
+                icon?.let { bitmap ->
+                    Image(
+                        bitmap = remember(bitmap) { bitmap.asImageBitmap() },
+                        contentDescription = null,
+                        modifier = Modifier.size(AppIconSize),
+                    )
+                }
+            }
+        },
+        trailingContent = {
+            Checkbox(checked = isSelected, onCheckedChange = null)
+        },
+        modifier = modifier.toggleable(
+            value = isSelected,
+            role = Role.Checkbox,
+            onValueChange = { onToggle() },
+        ),
+    )
+}
+
+private val AppIconSize = 40.dp
+
+private fun AppFilterMode.labelRes(): Int = when (this) {
+    AppFilterMode.All -> R.string.app_filter_mode_all
+    AppFilterMode.Allowlist -> R.string.app_filter_mode_allowlist
+    AppFilterMode.Blocklist -> R.string.app_filter_mode_blocklist
+}

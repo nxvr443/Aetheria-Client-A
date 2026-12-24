@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+gradlew text eol=lf
+*.sh text eol=lf
+.github/toolchain.env text eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.aar binary
+*.jar binary
+*.so binary

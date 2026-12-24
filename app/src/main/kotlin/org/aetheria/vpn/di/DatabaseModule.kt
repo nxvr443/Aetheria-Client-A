@@ -1,0 +1,47 @@
+package org.aetheria.vpn.di
+
+import android.content.Context
+import androidx.room.Room
+import kotlinx.serialization.json.Json
+import me.tatarka.inject.annotations.Provides
+import org.aetheria.vpn.core.database.BedlamDatabase
+import org.aetheria.vpn.core.profile.data.local.AppSettingsDao
+import org.aetheria.vpn.core.profile.data.local.HysteriaConfigConverter
+import org.aetheria.vpn.core.profile.data.local.ProfileDao
+import org.aetheria.vpn.core.routing.data.local.RoutingDao
+
+interface DatabaseModule {
+
+    @AppScope
+    @Provides
+    fun provideJson(): Json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    @AppScope
+    @Provides
+    fun provideHysteriaConfigConverter(json: Json): HysteriaConfigConverter =
+        HysteriaConfigConverter(json)
+
+    @AppScope
+    @Provides
+    fun provideBedlamDatabase(
+        context: Context,
+        converter: HysteriaConfigConverter,
+    ): BedlamDatabase = Room
+        .databaseBuilder(context, BedlamDatabase::class.java, "bedlam.db")
+        .addTypeConverter(converter)
+        .addMigrations(BedlamDatabase.MIGRATION_6_7)
+        .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
+        .build()
+
+    @Provides
+    fun provideProfileDao(database: BedlamDatabase): ProfileDao = database.profileDao()
+
+    @Provides
+    fun provideAppSettingsDao(database: BedlamDatabase): AppSettingsDao = database.appSettingsDao()
+
+    @Provides
+    fun provideRoutingDao(database: BedlamDatabase): RoutingDao = database.routingDao()
+}

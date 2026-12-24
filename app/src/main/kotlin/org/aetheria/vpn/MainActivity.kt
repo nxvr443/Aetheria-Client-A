@@ -1,0 +1,169 @@
+package org.aetheria.vpn
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.util.Log
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
+import com.arkivanov.decompose.defaultComponentContext
+import kotlinx.coroutines.launch
+import org.aetheria.vpn.core.profile.domain.model.Profile
+import org.aetheria.vpn.core.profile.domain.repository.ProfileRepository
+import org.aetheria.vpn.core.util.openUrl
+import org.aetheria.vpn.core.vpn.VpnServiceLauncher
+import org.aetheria.vpn.di.appComponent
+import org.aetheria.vpn.di.injected
+import org.aetheria.vpn.navigation.RootComponent
+import org.aetheria.vpn.ui.NativeLoadErrorContent
+import org.aetheria.vpn.ui.theme.BedlamTheme
+
+class MainActivity : ComponentActivity() {
+
+    private val vpnServiceLauncher: VpnServiceLauncher by injected { vpnServiceLauncher }
+    private val profileRepository: ProfileRepository by injected { profileRepository }
+    private var pendingStartProfileId: String? = null
+    private var notificationPermissionRequested = false
+    private lateinit var root: RootComponent
+
+    private val vpnPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val profileId = pendingStartProfileId
+        pendingStartProfileId = null
+        if (result.resultCode != RESULT_OK) {
+            Log.w(TAG, "VPN permission denied")
+        } else if (profileId != null) {
+            lifecycleScope.launch {
+                profileRepository.get(profileId)?.let { startVpnService(it) }
+            }
+        }
+    }
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) Log.w(TAG, "Notification permission denied")
+    }
+
+    private val localNetworkPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val profileId = pendingStartProfileId
+        pendingStartProfileId = null
+        if (!granted) {
+            Log.w(TAG, "Local network permission denied")
+            Toast.makeText(this, R.string.local_network_permission_denied, Toast.LENGTH_LONG).show()
+        } else if (profileId != null) {
+            lifecycleScope.launch {
+                profileRepository.get(profileId)?.let(::requestVpnPermission)
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val nativeLoadError = (application as BedlamApplication).nativeLoadError
+        if (nativeLoadError != null) {
+            setContent {
+                BedlamTheme {
+                    NativeLoadErrorContent(
+                        error = nativeLoadError,
+                        supportedAbis = Build.SUPPORTED_ABIS.toList(),
+                        onOpenReleases = { openUrl(RELEASES_URL) },
+                    )
+                }
+            }
+            return
+        }
+        pendingStartProfileId = savedInstanceState?.getString(KEY_PENDING_PROFILE_ID)
+        notificationPermissionRequested =
+            savedInstanceState?.getBoolean(KEY_NOTIFICATION_PERMISSION_REQUESTED) == true
+
+        val rootContext = defaultComponentContext()
+        root = appComponent.rootComponentFactory.create(
+            rootContext,
+            { profile -> requestVpnPermissionThen(profile) },
+            { stopVpnService() },
+        )
+        if (savedInstanceState == null) handleImportIntent(intent)
+
+        setContent { BedlamTheme { RootContent(root) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleImportIntent(intent)
+    }
+
+    private fun handleImportIntent(intent: Intent?) {
+        if (!::root.isInitialized) return
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val link = intent.dataString ?: return
+        root.onImportLink(link)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        pendingStartProfileId?.let { outState.putString(KEY_PENDING_PROFILE_ID, it) }
+        outState.putBoolean(KEY_NOTIFICATION_PERMISSION_REQUESTED, notificationPermissionRequested)
+    }
+
+    private fun startVpnService(profile: Profile) {
+        vpnServiceLauncher.start(profile, userInitiated = true)
+        ensureNotificationPermission()
+    }
+
+    private fun stopVpnService() {
+        vpnServiceLauncher.stop()
+    }
+
+    private fun requestVpnPermissionThen(profile: Profile) {
+        if (Build.VERSION.SDK_INT >= ANDROID_17_API &&
+            checkSelfPermission(LOCAL_NETWORK_PERMISSION) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingStartProfileId = profile.id
+            localNetworkPermissionLauncher.launch(LOCAL_NETWORK_PERMISSION)
+            return
+        }
+        requestVpnPermission(profile)
+    }
+
+    private fun requestVpnPermission(profile: Profile) {
+        val intent = vpnServiceLauncher.prepareIntent()
+        if (intent != null) {
+            pendingStartProfileId = profile.id
+            vpnPermissionLauncher.launch(intent)
+        } else {
+            startVpnService(profile)
+        }
+    }
+
+    private fun ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (notificationPermissionRequested) return
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return
+        notificationPermissionRequested = true
+        notificationPermissionLauncher.launch(permission)
+    }
+
+    private companion object {
+        const val TAG = "Bedlam"
+        const val ANDROID_17_API = 37
+        const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
+        const val RELEASES_URL = "https://github.com/0xSVV/Bedlam/releases"
+        const val KEY_PENDING_PROFILE_ID = "pending_start_profile_id"
+        const val KEY_NOTIFICATION_PERMISSION_REQUESTED = "notification_permission_requested"
+    }
+}

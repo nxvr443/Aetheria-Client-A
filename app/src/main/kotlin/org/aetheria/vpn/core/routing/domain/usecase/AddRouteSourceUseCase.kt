@@ -1,0 +1,21 @@
+package org.aetheria.vpn.core.routing.domain.usecase
+
+import me.tatarka.inject.annotations.Inject
+import org.aetheria.vpn.core.routing.domain.model.DirectRouteSource
+import org.aetheria.vpn.core.routing.domain.repository.DirectRouteResolver
+import org.aetheria.vpn.core.routing.domain.repository.RoutingRepository
+
+@Inject
+class AddRouteSourceUseCase(
+    private val repo: RoutingRepository,
+    private val resolver: DirectRouteResolver,
+) {
+    suspend operator fun invoke(source: DirectRouteSource): Boolean {
+        if (repo.hasEquivalent(source)) return false
+        repo.upsertSource(source)
+        val result = resolver.resolve(source)
+        result.onSuccess { repo.recordResolution(source, it, error = null) }
+        result.onFailure { repo.recordResolutionError(source, it.message) }
+        return true
+    }
+}

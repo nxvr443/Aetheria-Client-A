@@ -1,0 +1,44 @@
+package org.aetheria.vpn.feature.settings.presentation
+
+import com.arkivanov.mvikotlin.core.store.Store
+import com.arkivanov.mvikotlin.core.store.StoreFactory
+import me.tatarka.inject.annotations.Inject
+import org.aetheria.vpn.core.power.domain.repository.PowerReliabilityRepository
+import org.aetheria.vpn.core.vpn.tile.domain.repository.QuickSettingsTileRepository
+import org.aetheria.vpn.feature.update.domain.usecase.FetchUpdateUseCase
+import org.aetheria.vpn.feature.update.domain.usecase.ObserveAvailableVersionUseCase
+
+@Inject
+class SettingsStoreFactory(
+    private val storeFactory: StoreFactory,
+    private val powerReliabilityRepository: PowerReliabilityRepository,
+    private val quickSettingsTileRepository: QuickSettingsTileRepository,
+    private val observeAvailableVersion: ObserveAvailableVersionUseCase,
+    private val fetchUpdate: FetchUpdateUseCase,
+) {
+    fun create(): SettingsStore =
+        object : SettingsStore,
+            Store<SettingsStore.Intent, SettingsStore.State, SettingsStore.Label>
+            by storeFactory.create(
+                name = "SettingsStore",
+                initialState = SettingsStore.State(),
+                bootstrapper = SettingsBootstrapper(
+                    powerReliabilityRepository = powerReliabilityRepository,
+                    quickSettingsTileRepository = quickSettingsTileRepository,
+                    observeAvailableVersion = observeAvailableVersion,
+                ),
+                executorFactory = {
+                    SettingsExecutor(
+                        powerReliabilityRepository = powerReliabilityRepository,
+                        quickSettingsTileRepository = quickSettingsTileRepository,
+                        fetchUpdate = fetchUpdate,
+                        reliabilityRefreshMillis = SETTINGS_REFRESH_MS,
+                    )
+                },
+                reducer = SettingsReducer,
+            ) {}
+
+    private companion object {
+        const val SETTINGS_REFRESH_MS = 1000L
+    }
+}

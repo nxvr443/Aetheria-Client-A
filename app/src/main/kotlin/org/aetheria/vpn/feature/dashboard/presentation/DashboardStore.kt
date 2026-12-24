@@ -1,0 +1,68 @@
+package org.aetheria.vpn.feature.dashboard.presentation
+
+import com.arkivanov.mvikotlin.core.store.Store
+import org.aetheria.vpn.core.latency.LatencyResult
+import org.aetheria.vpn.core.profile.domain.model.Profile
+import org.aetheria.vpn.core.profile.domain.model.ProfileImportFailure
+import org.aetheria.vpn.core.profile.domain.model.ProfileImportFormat
+import org.aetheria.hysteria.ConnectionState
+
+interface DashboardStore :
+    Store<DashboardStore.Intent, DashboardStore.State, DashboardStore.Label> {
+
+    sealed interface Intent {
+        data object ToggleConnection : Intent
+        data class SelectProfile(val id: String) : Intent
+        data object ConfirmSwitch : Intent
+        data object CancelSwitch : Intent
+        data class OpenImport(val prefill: String) : Intent
+        data object CloseImport : Intent
+        data class ImportProfile(
+            val format: ProfileImportFormat,
+            val text: String,
+            val name: String,
+        ) : Intent
+
+        data object DismissError : Intent
+        data class PingProfile(val id: String) : Intent
+        data object PingAllProfiles : Intent
+    }
+
+    data class State(
+        val profiles: List<Profile> = emptyList(),
+        val activeProfileId: String? = null,
+        val pendingSwitchProfileId: String? = null,
+        val connectionState: ConnectionState = ConnectionState.Disconnected(),
+        val connectedSinceMillis: Long? = null,
+        val importSheet: ImportSheetSeed? = null,
+        val importSheetClosing: Boolean = false,
+        val isImporting: Boolean = false,
+        val importError: String? = null,
+        val importFailures: List<ProfileImportFailure> = emptyList(),
+        val error: ErrorReason? = null,
+        val latencies: Map<String, LatencyResult> = emptyMap(),
+    ) {
+        val activeProfile: Profile? get() = profiles.firstOrNull { it.id == activeProfileId }
+        val pendingSwitchProfile: Profile?
+            get() = profiles.firstOrNull { it.id == pendingSwitchProfileId }
+    }
+
+    data class ImportSheetSeed(val text: String, val format: ProfileImportFormat)
+
+    sealed interface ErrorReason {
+        data object NoActiveProfile : ErrorReason
+        data class DuplicateProfile(val name: String) : ErrorReason
+        data class ConnectionFailed(val message: String) : ErrorReason
+        data class ImportFailed(val message: String) : ErrorReason
+        data class ProfilesImported(
+            val imported: Int,
+            val total: Int,
+            val failures: List<ProfileImportFailure>,
+        ) : ErrorReason
+    }
+
+    sealed interface Label {
+        data class RequestStartVpn(val profile: Profile) : Label
+        data object RequestStopVpn : Label
+    }
+}

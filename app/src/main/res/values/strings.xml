@@ -1,0 +1,492 @@
+﻿<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">Aetheria</string>
+
+    <string name="notification_channel_name">VPN status</string>
+    <string name="notification_channel_description">Aetheria VPN tunnel status</string>
+    <string name="notification_alerts_channel_name">Connection alerts</string>
+    <string name="notification_alerts_channel_description">When the VPN stops or cannot reconnect</string>
+
+    <string name="notification_title">Aetheria</string>
+    <string name="notification_title_named">Aetheria · %1$s</string>
+
+    <string name="notification_state_connecting">Connecting…</string>
+    <string name="notification_state_reconnecting">Reconnecting (attempt %1$d)…</string>
+    <string name="notification_state_disconnected">Disconnected</string>
+    <string name="notification_reconnect_timeout">Still trying to reconnect — will restore protection when the network returns</string>
+    <string name="notification_stopped_title">Aetheria VPN stopped</string>
+    <string name="notification_revoked">Android turned off Aetheria\'s VPN. Another VPN app started, or the VPN was turned off in system settings.</string>
+    <string name="notification_state_error">Error: %1$s</string>
+    <string name="notification_traffic_rate">↑ %1$s · ↓ %2$s</string>
+    <string name="notification_detail_session">Session: ↑ %1$s · ↓ %2$s</string>
+    <string name="notification_detail_server">Server: %1$s</string>
+    <string name="notification_detail_server_udp">Server: %1$s · UDP relay</string>
+    <string name="crash_channel_name">Crash reports</string>
+    <string name="crash_notification_title">Aetheria crashed</string>
+    <string name="crash_notification_text">Tap to share the crash report</string>
+    <string name="crash_notification_share">Share crash report</string>
+    <string name="native_load_error_title">Aetheria cannot start on this device</string>
+    <string name="native_load_error_body">The installed build has no native library this phone can load. Install the %1$s build from GitHub Releases.</string>
+    <string name="native_load_error_abis">Device ABIs: %1$s</string>
+    <string name="native_load_error_open_releases">Open releases</string>
+    <string name="rate_per_second">%1$s/s</string>
+
+    <string name="action_disconnect">Disconnect</string>
+    <string name="action_reconnect">Reconnect</string>
+    <string name="action_connect">Connect</string>
+
+    <string name="qs_tile_label">Aetheria</string>
+    <string name="qs_tile_connected">Connected</string>
+    <string name="qs_tile_connecting">Connecting</string>
+    <string name="qs_tile_reconnecting">Reconnecting</string>
+    <string name="qs_tile_disconnected">Disconnected</string>
+    <string name="qs_tile_error">Failed</string>
+    <string name="qs_tile_no_profile">No profile</string>
+
+    <string name="vpn_session_default">Aetheria</string>
+
+    <string name="nav_tab_home">Home</string>
+    <string name="nav_tab_settings">Settings</string>
+    <string name="nav_tab_logs">Logs</string>
+
+    <string name="dashboard_action_import_cd">Import profile</string>
+    <string name="dashboard_connection_time">Connection Time</string>
+    <string name="dashboard_confirm_switch_title">Confirm profile switch?</string>
+    <string name="dashboard_confirm_switch_cd">Switch to %1$s</string>
+    <string name="dashboard_cancel_switch_cd">Cancel profile switch</string>
+    <string name="dashboard_empty_hint">Import an aetheria:// link to get started</string>
+    <string name="dashboard_profiles_section">PROFILES</string>
+
+    <string name="dashboard_state_disconnected">Disconnected</string>
+    <string name="dashboard_state_connecting">Connecting…</string>
+    <string name="dashboard_state_connected">Connected</string>
+    <string name="dashboard_state_reconnecting">Reconnecting (#%1$d)</string>
+    <string name="dashboard_state_error">Failed</string>
+    <string name="dashboard_connection_error">Error: %1$s</string>
+
+    <string name="dashboard_error_no_profile">Select a profile first</string>
+    <string name="dashboard_error_duplicate_profile">Already saved as \"%1$s\"</string>
+    <string name="local_network_permission_denied">Aetheria needs local network access to use your network DNS and reach local VPN servers.</string>
+
+    <string name="import_title">Import profile</string>
+    <string name="import_format_link">Link</string>
+    <string name="import_format_json">JSON</string>
+    <string name="import_field_link">aetheria:// link</string>
+    <string name="import_field_json">Profile JSON</string>
+    <string name="import_placeholder_link">aetheria://password@host:3478/?sni=host#Name</string>
+    <string name="import_placeholder_json">Paste a config copied from Aetheria</string>
+    <string name="import_field_name">Name (optional)</string>
+    <string name="import_action_paste">Paste</string>
+    <string name="import_action_import">Import</string>
+    <string name="import_error_failed">Failed to import profile</string>
+    <string name="import_link_failed">Link %1$d: %2$s</string>
+    <string name="import_link_failed_unknown">Could not import link %1$d</string>
+    <string name="import_link_duplicate">Link %1$d is already saved as \"%2$s\"</string>
+    <string name="import_links_none">No links were imported</string>
+    <string name="import_links_partial">Links imported: %1$d of %2$d</string>
+    <plurals name="import_links_done">
+        <item quantity="one">Imported %1$d profile</item>
+        <item quantity="other">Imported %1$d profiles</item>
+    </plurals>
+
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_subtitle">Version %1$s · GitHub · License · README</string>
+    <string name="settings_about_version_app">App %1$s</string>
+    <string name="settings_about_version_hysteria">Hysteria %1$s</string>
+    <string name="settings_about_copy_versions">Copy versions</string>
+    <string name="settings_about_copied">Versions copied</string>
+    <string name="settings_about_github_title">GitHub</string>
+    <string name="settings_about_github_subtitle">github.com/nxvr443/Aetheria</string>
+    <string name="settings_about_license_title">License</string>
+    <string name="settings_about_license_subtitle">GPL-3.0-or-later</string>
+    <string name="settings_apps_title">Apps to proxy</string>
+    <string name="settings_apps_subtitle">Choose which apps route through the tunnel</string>
+
+    <string name="settings_routing_title">Routing</string>
+    <string name="settings_routing_subtitle">LAN bypass, IPv6, DNS, direct routes by IP/ASN/domain</string>
+
+    <string name="settings_quick_tile_title">Quick settings tile</string>
+    <string name="settings_quick_tile_subtitle_disabled">Tap to add a system shade toggle</string>
+    <string name="settings_quick_tile_subtitle_manual">Open quick settings edit mode to add Aetheria</string>
+    <string name="settings_quick_tile_manual_hint">Open quick settings edit mode and add Aetheria</string>
+
+    <string name="settings_updates_title">Check for updates</string>
+    <string name="settings_updates_subtitle_idle">Look for a newer version on GitHub</string>
+    <string name="settings_updates_subtitle_checking">Checking…</string>
+    <string name="settings_updates_subtitle_up_to_date">You have the latest version</string>
+    <string name="settings_updates_subtitle_available">Version %1$s is available</string>
+    <string name="settings_updates_subtitle_failed">Could not check for updates. Tap to try again</string>
+
+    <string name="settings_reliability_title">Keep VPN alive</string>
+    <string name="settings_reliability_subtitle_action">%1$s needs a reliability check</string>
+    <string name="settings_reliability_subtitle_ok">%1$s looks good</string>
+    <string name="settings_reliability_risk_low">Looks good</string>
+    <string name="settings_reliability_risk_medium">Check recommended</string>
+    <string name="settings_reliability_risk_high">Action needed</string>
+    <string name="settings_reliability_hero_confirmed_title">Reliability checklist completed</string>
+    <string name="settings_reliability_hero_confirmed_body">Aetheria will remember this until the phone software changes. If %1$s resets battery settings after an update, this page will ask you to review it again</string>
+    <string name="settings_reliability_hero_high_title">This phone may stop Aetheria</string>
+    <string name="settings_reliability_hero_high_body">%1$s can apply extra battery rules beyond Android battery optimization. Review the checklist before relying on the tunnel with the screen off</string>
+    <string name="settings_reliability_hero_medium_title">A reliability check is recommended</string>
+    <string name="settings_reliability_hero_medium_body">%1$s may limit long-running background apps on some firmware builds. These settings make the tunnel less likely to be stopped</string>
+    <string name="settings_reliability_hero_low_title">This device looks normal</string>
+    <string name="settings_reliability_hero_low_body">%1$s is not known to need aggressive vendor workarounds. You can still enable Always-on VPN for easier recovery after reboots</string>
+    <string name="settings_reliability_checklist_title">Checklist</string>
+    <string name="settings_reliability_checklist_body">These are the settings that matter for a foreground VPN service. Some can be opened directly; vendor battery pages still need a manual tap</string>
+    <string name="settings_reliability_check_battery_title">Android battery optimization</string>
+    <string name="settings_reliability_check_battery_body">Allows Aetheria to keep network access and its wake lock during Doze</string>
+    <string name="settings_reliability_check_vendor_title">Vendor background activity</string>
+    <string name="settings_reliability_check_vendor_body_risky">%1$s has an extra app battery policy that can stop VPNs even after Android battery optimization is allowed</string>
+    <string name="settings_reliability_check_vendor_body_normal">%1$s usually does not need an extra vendor-specific battery setting for a foreground VPN</string>
+    <string name="settings_reliability_check_restricted_title">Android background restriction</string>
+    <string name="settings_reliability_check_restricted_body">Current standby bucket: %1$s. Restricted apps may lose background work even when a service is visible</string>
+    <string name="settings_reliability_check_notifications_title">VPN notification</string>
+    <string name="settings_reliability_check_notifications_body">Android requires Aetheria to keep a visible notification while the tunnel is active</string>
+    <string name="settings_reliability_check_always_on_title">Always-on VPN</string>
+    <string name="settings_reliability_check_always_on_body">Lets Android restart Aetheria after boot or system restarts. Enable lockdown only if you want all traffic blocked until the tunnel is up</string>
+    <string name="settings_reliability_status_unrestricted">Unrestricted</string>
+    <string name="settings_reliability_status_needs_action">Needs action</string>
+    <string name="settings_reliability_status_not_needed">Not needed</string>
+    <string name="settings_reliability_status_marked_done">Marked done</string>
+    <string name="settings_reliability_status_review">Review</string>
+    <string name="settings_reliability_status_restricted">Restricted</string>
+    <string name="settings_reliability_status_allowed">Allowed</string>
+    <string name="settings_reliability_status_blocked">Blocked</string>
+    <string name="settings_reliability_status_enabled">Enabled</string>
+    <string name="settings_reliability_status_lockdown">Lockdown on</string>
+    <string name="settings_reliability_status_off">Off</string>
+    <string name="settings_reliability_status_other_vpn">Other VPN</string>
+    <string name="settings_reliability_status_unknown">Unknown</string>
+    <string name="settings_reliability_bucket_active">Active</string>
+    <string name="settings_reliability_bucket_working_set">Working set</string>
+    <string name="settings_reliability_bucket_frequent">Frequent</string>
+    <string name="settings_reliability_bucket_rare">Rare</string>
+    <string name="settings_reliability_bucket_restricted">Restricted</string>
+    <string name="settings_reliability_bucket_exempted">Exempted</string>
+    <string name="settings_reliability_bucket_unknown">Unknown</string>
+    <string name="settings_reliability_action_allow">Allow battery optimization exception</string>
+    <string name="settings_reliability_action_app_info">Open Aetheria app info</string>
+    <string name="settings_reliability_action_notifications">Open notification settings</string>
+    <string name="settings_reliability_action_vpn_settings">Open VPN settings</string>
+    <string name="settings_reliability_action_vendor_manager">Open battery/autostart manager</string>
+    <string name="settings_reliability_action_mark_done">I changed these settings</string>
+    <string name="settings_reliability_action_marked_done">Marked as done</string>
+    <string name="settings_reliability_vendor_title">%1$s steps</string>
+    <string name="settings_reliability_vendor_body_oneplus">On OxygenOS, start with App info -> Battery usage, then also check Sleep standby optimization, Deep optimization, and Recents lock if the tunnel still stops</string>
+    <string name="settings_reliability_vendor_body_coloros">ColorOS and realme UI often split this into background activity, foreground activity, autostart, and Recents lock. Enable every one that is visible</string>
+    <string name="settings_reliability_vendor_body_xiaomi">MIUI and HyperOS often require both No restrictions and Autostart. Some builds also stop apps that are not locked in Recents</string>
+    <string name="settings_reliability_vendor_body_huawei">EMUI and MagicOS usually require manual app launch management. Enable every launch/background toggle for Aetheria</string>
+    <string name="settings_reliability_vendor_body_vivo">vivo and iQOO firmware commonly separates autostart from background power use. Aetheria needs both allowed</string>
+    <string name="settings_reliability_vendor_body_generic_aggressive">This vendor sometimes adds extra battery managers. Look for background activity, autostart, protected apps, or battery saver for Aetheria</string>
+    <string name="settings_reliability_vendor_body_samsung">Samsung is usually fine for foreground VPNs. Only use these steps if the phone starts sleeping Aetheria</string>
+    <string name="settings_reliability_vendor_body_normal">No special vendor setting was detected. Keep Android battery optimization allowed and use Always-on VPN if you want automatic restart</string>
+    <string name="settings_reliability_explain_title">Why Aetheria cannot do this automatically</string>
+    <string name="settings_reliability_explain_body">Android lets Aetheria request the standard battery exception, but many vendors add private battery managers with no public API. Aetheria can open nearby settings and explain the path; only you can approve the vendor-specific switch</string>
+
+    <string-array name="settings_reliability_steps_oneplus">
+        <item>Open Aetheria app info</item>
+        <item>Tap Battery usage or Battery</item>
+        <item>Select Unrestricted or Allow background activity</item>
+        <item>Disable Sleep standby optimization or Deep optimization if Aetheria still stops</item>
+        <item>If visible, lock Aetheria in Recents so OxygenOS does not clear it</item>
+    </string-array>
+    <string-array name="settings_reliability_steps_coloros">
+        <item>Open Aetheria app info</item>
+        <item>Open Battery usage or App battery management</item>
+        <item>Allow background activity and foreground activity</item>
+        <item>Enable Auto launch if the phone shows that switch</item>
+        <item>Lock Aetheria in Recents if ColorOS keeps clearing the tunnel</item>
+    </string-array>
+    <string-array name="settings_reliability_steps_xiaomi">
+        <item>Open Aetheria app info</item>
+        <item>Open Battery saver and choose No restrictions</item>
+        <item>Open Autostart and enable Aetheria</item>
+        <item>If the tunnel still stops, lock Aetheria in Recents</item>
+    </string-array>
+    <string-array name="settings_reliability_steps_huawei">
+        <item>Open Battery -> App launch</item>
+        <item>Find Aetheria and disable automatic management</item>
+        <item>Enable auto-launch, secondary launch, and run in background</item>
+        <item>Confirm the changes and reconnect the tunnel</item>
+    </string-array>
+    <string-array name="settings_reliability_steps_vivo">
+        <item>Open Autostart and enable Aetheria</item>
+        <item>Open Battery or Background power consumption</item>
+        <item>Allow Aetheria to run in background</item>
+        <item>Reconnect the tunnel after changing the setting</item>
+    </string-array>
+    <string-array name="settings_reliability_steps_generic_aggressive">
+        <item>Open Aetheria app info</item>
+        <item>Set Battery to Unrestricted or No restrictions</item>
+        <item>Enable Autostart or Protected app if available</item>
+        <item>Allow background activity for Aetheria</item>
+    </string-array>
+    <string-array name="settings_reliability_steps_samsung">
+        <item>Open Aetheria app info</item>
+        <item>Set Battery to Unrestricted if Aetheria is being stopped</item>
+        <item>In Background usage limits, add Aetheria to Never sleeping apps if needed</item>
+    </string-array>
+    <string-array name="settings_reliability_steps_normal">
+        <item>Allow the Android battery optimization exception</item>
+        <item>Enable Always-on VPN if you want automatic restart after boot</item>
+        <item>Keep Aetheria notifications allowed while the tunnel is active</item>
+    </string-array>
+
+    <string name="action_back">Back</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_done">Done</string>
+
+    <string name="routing_title">Routing</string>
+    <string name="routing_reconnect_hint">Changes apply immediately — the tunnel briefly reconnects</string>
+
+    <string name="routing_bypass_lan_title">Bypass LAN</string>
+    <string name="routing_bypass_lan_subtitle">RFC1918, link-local and multicast skip the tunnel</string>
+
+    <string name="routing_ipv6_title">IPv6</string>
+    <string name="routing_ipv6_enabled">Enabled</string>
+    <string name="routing_ipv6_disabled">Disabled</string>
+    <string name="routing_ipv6_bypass_only">Bypass-only</string>
+
+    <string name="routing_mtu_label">MTU</string>
+    <string name="routing_mtu_auto_placeholder">Auto (%1$d)</string>
+    <string name="routing_mtu_auto_suffix">auto</string>
+    <string name="routing_mtu_auto_hint" tools:ignore="PluralsCandidate">Auto uses %1$d bytes. IPv6 does not allow less</string>
+    <string name="routing_mtu_hint">The largest packet that the tunnel interface accepts</string>
+    <string name="routing_mtu_range_error" tools:ignore="PluralsCandidate">The MTU must be from %1$d to %2$d bytes</string>
+    <string name="routing_dns_title">DNS</string>
+    <string name="routing_dns_system">System</string>
+    <string name="routing_dns_cloudflare">Cloudflare</string>
+    <string name="routing_dns_google">Google</string>
+    <string name="routing_dns_custom">Custom</string>
+    <string name="routing_dns_system_warning">Uses your network\'s resolvers, queried through the tunnel — your carrier or ISP resolver still sees every lookup</string>
+    <string name="routing_dns_custom_label">DNS servers</string>
+    <string name="routing_dns_custom_placeholder_ip">9.9.9.9, [2620:fe::fe]:53</string>
+    <string name="routing_dns_custom_placeholder_tls">dns.quad9.net, 9.9.9.9:853</string>
+    <string name="routing_dns_custom_placeholder_doq">dns.adguard-dns.com, quic://dns.nextdns.io</string>
+    <string name="routing_dns_custom_placeholder_https">https://dns.quad9.net/dns-query, 9.9.9.9</string>
+    <string name="routing_dns_custom_hint_ip">IPv4 or IPv6, optional :port (default 53); tried in order</string>
+    <string name="routing_dns_custom_hint_tls">Host or IP, optional :port (default 853); tried in order</string>
+    <string name="routing_dns_custom_hint_doq">Host or IP with an optional quic:// prefix and :port (default 853); tried in order</string>
+    <string name="routing_dns_custom_hint_https">https:// URL, or a host that expands to /dns-query; use a full URL for a port. Tried in order</string>
+    <string name="routing_dns_custom_invalid">Ignored: %1$s</string>
+    <string name="routing_dns_custom_none_usable">No server usable with this transport — falling back to Cloudflare</string>
+    <string name="routing_dns_transport_title">Transport</string>
+    <string name="routing_dns_transport_udp">UDP</string>
+    <string name="routing_dns_transport_tcp">TCP</string>
+    <string name="routing_dns_transport_tls">DNS over TLS</string>
+    <string name="routing_dns_transport_doq">DNS over QUIC</string>
+    <string name="routing_dns_transport_https">DNS over HTTPS</string>
+    <string name="routing_dns_transport_http3">DNS over HTTP/3</string>
+    <string name="routing_dns_transport_system_hint">System resolvers speak plain DNS — UDP or TCP only</string>
+    <string name="routing_direct_dns_title">Direct DNS</string>
+    <string name="routing_direct_dns_hint">Used for server bootstrap and explicitly bypassed domains. Other captured DNS stays on Remote DNS.</string>
+    <string name="routing_direct_dns_unavailable">Bootstrap and enabled domain bypass rules use this network’s system DNS over protected UDP. Other Direct DNS providers and transports are not available yet.</string>
+    <string name="routing_dns_cache_title">Cache DNS responses</string>
+    <string name="routing_dns_cache_hint">Reuse Aetheria DNS answers when enabled. Does not control Android, browser, or resolver caches.</string>
+
+    <string name="routing_sources_title">Direct routes</string>
+    <string name="routing_sources_hint">CIDRs, ASNs, or domains that skip the tunnel. ASNs and domains are re-resolved daily.</string>
+    <string name="routing_sources_empty">No direct routes yet. Add an IP/ASN/domain or pick a preset.</string>
+    <string name="routing_sources_add_cd">Add source</string>
+    <string name="routing_sources_delete_cd">Delete source</string>
+    <string name="routing_sources_add_title">Add direct route</string>
+    <string name="routing_sources_add_value_label">Value</string>
+    <string name="routing_sources_add_comment_label">Comment</string>
+    <string name="routing_refresh_cd">Refresh all sources</string>
+    <string name="routing_presets_chip">Add preset…</string>
+    <string name="routing_presets_title">Curated presets</string>
+    <string name="routing_preset_asn_count">%1$d ASNs</string>
+    <string name="routing_preset_partial" tools:ignore="PluralsCandidate">%1$d of %2$d already added — tap to add the rest</string>
+    <string name="routing_preset_added">All added</string>
+    <string name="routing_sources_add_duplicate">Already in the list</string>
+    <string name="routing_swipe_disable">Disable</string>
+    <string name="routing_swipe_enable">Enable</string>
+
+    <string name="routing_kind_cidr">CIDR</string>
+    <string name="routing_kind_asn">ASN</string>
+    <string name="routing_kind_domain">Domain</string>
+
+    <string name="routing_source_resolving">Resolving…</string>
+    <string name="routing_source_pending">Awaiting first resolution</string>
+    <string name="routing_source_count">%1$d CIDRs</string>
+    <string name="routing_source_count_with_time">%1$d CIDRs · %2$s</string>
+    <string name="routing_source_error">Resolution failed: %1$s</string>
+
+    <string name="routing_source_details_expand_cd">Show details</string>
+    <string name="routing_source_details_collapse_cd">Hide details</string>
+    <string name="routing_source_details_error_label">Last error</string>
+    <string name="routing_source_details_networks_header">Resolved networks</string>
+    <string name="routing_source_details_networks_breakdown">%1$d IPv4 · %2$d IPv6</string>
+    <string name="routing_source_details_no_networks">No networks resolved yet.</string>
+    <string name="routing_source_details_more_networks" tools:ignore="PluralsCandidate">+%1$d more networks</string>
+    <string name="routing_source_details_more_networks_one">+1 more network</string>
+
+    <string name="app_selection_title">Apps to proxy</string>
+    <string name="app_selection_search_hint">Search apps</string>
+    <string name="app_selection_all_hint">All apps will route through the tunnel.</string>
+    <string name="app_selection_search_cd">Search</string>
+    <string name="app_selection_clear_search_cd">Clear search</string>
+
+    <string name="app_filter_mode_all">All</string>
+    <string name="app_filter_mode_allowlist">Selected</string>
+    <string name="app_filter_mode_blocklist">All except selected</string>
+
+    <string name="dashboard_open_session_cd">Open session details</string>
+
+    <string name="session_title">Session</string>
+    <string name="session_action_refresh_cd">Refresh</string>
+    <string name="session_action_retry">Retry</string>
+    <string name="session_speed_test_error">The speed test could not load. Check that the tunnel is connected, then try again.</string>
+    <string name="session_error_title">Could not load session</string>
+    <string name="session_error_unknown">Session lookup failed. Check the tunnel and try again.</string>
+    <string name="session_disconnected_title">No tunnel</string>
+    <string name="session_disconnected_body">Connect first. These addresses are looked up through the tunnel, so there is nothing to report while it is down.</string>
+    <string name="session_stale_explainer">Last reading through the tunnel. The tunnel is reconnecting, so this may be out of date.</string>
+    <string name="session_ip_explainer">Reported by public lookup services through the active tunnel. IPv6 appears only when this route supports it.</string>
+    <string name="session_value_unavailable">Unavailable</string>
+    <string name="session_value_unknown">Unknown</string>
+
+    <string name="session_field_ipv4">IPv4</string>
+    <string name="session_field_ipv6">IPv6</string>
+    <string name="session_field_asn">ASN</string>
+    <string name="session_field_as_org">AS Organization</string>
+    <string name="session_field_country">Country</string>
+    <string name="session_field_city">City</string>
+    <string name="session_field_region">Region</string>
+    <string name="session_field_latitude">Latitude</string>
+    <string name="session_field_longitude">Longitude</string>
+
+    <string name="session_speed_test_title">Speed Test</string>
+    <string name="session_speed_test_subtitle">Test your Internet connection.</string>
+
+    <string name="logs_action_menu_open_cd">Open log actions</string>
+    <string name="logs_action_menu_close_cd">Close log actions</string>
+    <string name="logs_action_pause_cd">Pause logs</string>
+    <string name="logs_action_resume_cd">Resume logs</string>
+    <string name="logs_dropped_notice" tools:ignore="PluralsCandidate">%1$d earlier lines dropped</string>
+    <string name="logs_dropped_notice_one">1 earlier line dropped</string>
+    <string name="logs_action_share_cd">Share log</string>
+    <string name="logs_share_message">Hiding addresses swaps public IP addresses, your server hosts and custom DNS servers for numbered placeholders. Ports, local addresses and site names stay.</string>
+    <string name="logs_share_hide_addresses">Hide addresses</string>
+    <string name="logs_share_as_is">Share as is</string>
+    <string name="logs_action_clear_cd">Delete logs</string>
+    <string name="logs_empty_idle">Waiting for log output…</string>
+    <string name="logs_empty_paused">Paused. New entries are suppressed.</string>
+    <string name="logs_level_debug">DEBUG</string>
+    <string name="logs_level_info">INFO</string>
+    <string name="logs_level_warn">WARN</string>
+    <string name="logs_level_error">ERROR</string>
+
+    <string name="profile_config_title">Configuration</string>
+    <string name="profile_config_open_cd">Open profile configuration</string>
+    <string name="profile_config_action_edit">Edit</string>
+    <string name="profile_config_action_copy">Copy Aetheria config</string>
+    <string name="profile_config_action_copy_menu">Copy</string>
+    <string name="profile_config_action_copy_link">Copy link</string>
+    <string name="profile_config_action_share_link">Share link</string>
+    <string name="profile_config_link_clip_label">aetheria:// link</string>
+    <string name="profile_config_link_copy_success">Link copied</string>
+    <string name="profile_config_link_unavailable">A realm profile can\'t be shared as a link</string>
+    <string name="profile_config_link_warning_title">Before you share the link</string>
+    <string name="profile_config_link_warning_intro">The link doesn\'t carry:</string>
+    <string name="profile_config_link_warning_insecure_pin">Hiddify and NekoBox ignore the certificate pin, so in those apps this profile won\'t check the server certificate.</string>
+    <string name="profile_config_link_gap_ca">Custom CA certificate</string>
+    <string name="profile_config_link_gap_client_certificate">Client certificate and key</string>
+    <string name="profile_config_link_gap_quic">QUIC settings</string>
+    <string name="profile_config_link_gap_congestion">Congestion control</string>
+    <string name="profile_config_link_gap_bandwidth">Bandwidth limits</string>
+    <string name="profile_config_link_gap_hop_interval">Port hopping intervals</string>
+    <string name="profile_config_link_gap_packet_size">Gecko packet sizes</string>
+    <string name="profile_config_action_delete">Delete profile</string>
+    <string name="profile_config_clip_label">Aetheria profile configuration</string>
+    <string name="profile_config_copy_success">Aetheria config copied</string>
+    <string name="profile_config_not_found">Profile not found</string>
+    <string name="profile_config_save_error">Save failed: %1$s</string>
+    <string name="profile_config_field_empty">Not specified</string>
+    <string name="profile_config_hint_prefix">Note:</string>
+    <string name="profile_config_delete_title">Delete profile?</string>
+    <string name="profile_config_delete_message">This will remove the profile and its configuration. This cannot be undone.</string>
+    <string name="profile_config_delete_confirm">Delete</string>
+    <string name="profile_config_docs_link">Hysteria full client config</string>
+    <string name="profile_config_docs_url" translatable="false">https://v2.hysteria.network/docs/advanced/Full-Client-Config/</string>
+
+    <string name="profile_config_section_profile">Profile</string>
+    <string name="profile_config_section_server">Server</string>
+    <string name="profile_config_section_tls">TLS</string>
+    <string name="profile_config_section_obfuscation">Obfuscation</string>
+    <string name="profile_config_section_quic">QUIC</string>
+    <string name="profile_config_section_congestion">Congestion</string>
+    <string name="profile_config_section_bandwidth">Bandwidth</string>
+    <string name="profile_config_section_transport">Transport (port hopping)</string>
+    <string name="profile_config_section_behavior">Behavior</string>
+    <string name="profile_config_section_realm">Realm (rendezvous)</string>
+
+    <string name="profile_config_caution_auth">Authentication credential — share carefully</string>
+    <string name="profile_config_caution_tls_insecure">Disables certificate verification. Vulnerable to MitM</string>
+    <string name="profile_config_caution_tls_pin">Pinned hash overrides normal certificate validation.</string>
+    <string name="profile_config_caution_tls_ca">Custom CA replaces the system trust store for this profile</string>
+    <string name="profile_config_caution_tls_client">mTLS material must match what the server expects</string>
+    <string name="profile_config_caution_tls_ech">Base64 config list or ECH CONFIGS PEM block. A stale value makes connections fail until updated</string>
+    <string name="profile_config_caution_obfs">Type (plain, salamander, gecko) and password must match the server</string>
+    <string name="profile_config_caution_realm">Used only when the server address is a realm:// URI</string>
+    <string name="profile_config_caution_quic">Tuning these can break the connection</string>
+    <string name="profile_config_value_unset">unset</string>
+    <string name="profile_config_value_default_seconds">default %1$ds</string>
+    <string name="profile_config_hint_quic_idle" tools:ignore="PluralsCandidate">0 uses the default of %1$d seconds. The tunnel uses the smaller of this value and the server value</string>
+    <string name="profile_config_hint_quic_keepalive" tools:ignore="PluralsCandidate">0 uses the default of %1$d seconds</string>
+    <string name="profile_config_caution_congestion">Unsupported algorithm or BBR profile may be rejected</string>
+    <string name="profile_config_caution_bandwidth">Misreporting causes congestion-control issues</string>
+    <string name="profile_config_caution_hop">Hop intervals must agree with the server</string>
+    <string name="profile_config_action_reveal">Show</string>
+    <string name="profile_config_action_hide">Hide</string>
+
+    <string name="update_title">Update available</string>
+    <string name="update_version_change" translatable="false">%1$s → %2$s</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_notes_empty">No release notes for this version.</string>
+    <string name="update_action_install">Download and install</string>
+    <string name="update_action_skip">Not now</string>
+    <string name="update_last_reminder">If you tap Not now, Aetheria will not offer this version again. You can still install it from Check for updates in Settings.</string>
+    <string name="update_action_retry">Try again</string>
+    <string name="update_downloading">Downloading %1$s of %2$s…</string>
+    <string name="update_installing">Installing…</string>
+    <string name="update_failed">Update failed: %1$s</string>
+    <string name="update_error_signature">This download was not signed with the same key as your installed app. Get the update from the GitHub releases page instead.</string>
+    <string name="update_error_install_permission">Android blocks Aetheria from installing apps. Allow it in settings, then try again.</string>
+    <string name="update_action_allow_installs">Open settings</string>
+
+    <string name="profile_config_discard_title">Discard changes?</string>
+    <string name="profile_config_discard_message">Your unsaved edits to this profile will be lost.</string>
+    <string name="profile_config_discard_confirm">Discard</string>
+    <string name="profile_config_discard_keep">Keep editing</string>
+
+    <string name="dashboard_error_import_failed">Import failed: %1$s</string>
+
+    <string name="profile_config_reconnect_hint">Saved. Reconnect to use the new settings.</string>
+
+    <string name="logs_empty_filtered">The %1$s filter hides every line</string>
+
+    <string name="dashboard_ping_all_cd">Measure latency of all profiles</string>
+    <string name="dashboard_latency_measuring">…</string>
+    <string name="dashboard_latency_measuring_cd">Measuring latency</string>
+    <string name="dashboard_latency_ms">%1$d ms</string>
+    <string name="dashboard_latency_unreachable">—</string>
+    <string name="dashboard_latency_unreachable_cd">Unreachable</string>
+    <string name="routing_source_kind_cidr">CIDR</string>
+    <string name="routing_source_kind_asn">ASN</string>
+    <string name="routing_source_kind_domain">DOMAIN</string>
+    <string name="routing_source_updated_just_now">just now</string>
+    <plurals name="routing_source_updated_minutes">
+        <item quantity="one">%1$d min ago</item>
+        <item quantity="other">%1$d min ago</item>
+    </plurals>
+    <plurals name="routing_source_updated_hours">
+        <item quantity="one">%1$d h ago</item>
+        <item quantity="other">%1$d h ago</item>
+    </plurals>
+    <plurals name="routing_source_updated_days">
+        <item quantity="one">%1$d d ago</item>
+        <item quantity="other">%1$d d ago</item>
+    </plurals>
+    <string name="routing_source_state_disabled">Disabled</string>
+</resources>

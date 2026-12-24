@@ -1,0 +1,538 @@
+package org.aetheria.vpn.feature.profileconfig.ui
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import org.aetheria.vpn.R
+import org.aetheria.vpn.ui.theme.spacing
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val spacing = MaterialTheme.spacing
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+    ) {
+        Column(modifier = Modifier.padding(vertical = spacing.medium)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = spacing.large, vertical = spacing.small),
+            )
+            Column(content = content)
+        }
+    }
+}
+
+@Composable
+internal fun TextFieldRow(
+    label: String,
+    value: String,
+    editMode: Boolean,
+    onChange: (String) -> Unit,
+    singleLine: Boolean = true,
+    caution: String? = null,
+    showDivider: Boolean = true,
+    secret: Boolean = false,
+) {
+    var revealed by rememberSaveable { mutableStateOf(false) }
+    val masked = secret && !revealed
+    val canReveal = secret && value.isNotBlank()
+    FieldRowFrame(
+        label = label,
+        caution = caution,
+        editMode = editMode,
+        showDivider = showDivider,
+        labelInField = true,
+        labelTrailing = if (canReveal) {
+            { RevealToggle(revealed = revealed, onToggle = { revealed = !revealed }) }
+        } else {
+            null
+        },
+    ) {
+        AnimatedFieldContent(editMode = editMode) { isEditing ->
+            if (isEditing) {
+                ConfigTextField(
+                    label = label,
+                    value = value,
+                    onValueChange = onChange,
+                    singleLine = singleLine,
+                    visualTransformation = if (masked) {
+                        PasswordVisualTransformation()
+                    } else {
+                        VisualTransformation.None
+                    },
+                    trailingIcon = if (canReveal) {
+                        { RevealToggle(revealed = revealed, onToggle = { revealed = !revealed }) }
+                    } else {
+                        null
+                    },
+                )
+            } else {
+                ReadOnlyValue(value = readOnlyFieldText(value, masked))
+            }
+        }
+    }
+}
+
+private const val MASKED_VALUE = "••••••••"
+
+@Composable
+private fun RevealToggle(revealed: Boolean, onToggle: () -> Unit) {
+    TextButton(onClick = onToggle) {
+        Text(
+            text = stringResource(
+                if (revealed) {
+                    R.string.profile_config_action_hide
+                } else {
+                    R.string.profile_config_action_reveal
+                },
+            ),
+            style = MaterialTheme.typography.labelMedium,
+        )
+    }
+}
+
+@Composable
+internal fun IntFieldRow(
+    label: String,
+    value: Int,
+    editMode: Boolean,
+    onChange: (Int) -> Unit,
+    caution: String? = null,
+    showDivider: Boolean = true,
+    zeroLabel: String? = null,
+) {
+    NumericFieldRow(
+        label = label,
+        text = value.toString(),
+        zeroLabel = zeroLabel,
+        editMode = editMode,
+        caution = caution,
+        showDivider = showDivider,
+        parse = { it.toIntOrNull() },
+        onChange = onChange,
+    )
+}
+
+@Composable
+internal fun LongFieldRow(
+    label: String,
+    value: Long,
+    editMode: Boolean,
+    onChange: (Long) -> Unit,
+    caution: String? = null,
+    showDivider: Boolean = true,
+    zeroLabel: String? = null,
+) {
+    NumericFieldRow(
+        label = label,
+        text = value.toString(),
+        zeroLabel = zeroLabel,
+        editMode = editMode,
+        caution = caution,
+        showDivider = showDivider,
+        parse = { it.toLongOrNull() },
+        onChange = onChange,
+    )
+}
+
+@Composable
+private fun <T> NumericFieldRow(
+    label: String,
+    text: String,
+    zeroLabel: String?,
+    editMode: Boolean,
+    caution: String?,
+    showDivider: Boolean,
+    parse: (String) -> T?,
+    onChange: (T) -> Unit,
+) {
+    FieldRowFrame(
+        label = label,
+        caution = caution,
+        editMode = editMode,
+        showDivider = showDivider,
+        labelInField = true,
+    ) {
+        AnimatedFieldContent(editMode = editMode) { isEditing ->
+            if (isEditing) {
+                var local by rememberSaveable { mutableStateOf(text) }
+                var focused by remember { mutableStateOf(false) }
+                LaunchedEffect(text, focused) {
+                    local = numericFieldText(local, text, focused, parse)
+                }
+                ConfigTextField(
+                    label = label,
+                    value = local,
+                    onValueChange = { entry ->
+                        local = entry
+                        parse(entry.ifEmpty { "0" })?.let(onChange)
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.onFocusChanged { focused = it.isFocused },
+                )
+            } else {
+                val unset = stringResource(R.string.profile_config_value_unset)
+                ReadOnlyValue(
+                    value = if (text == "0") "0 · ${zeroLabel ?: unset}" else text,
+                )
+            }
+        }
+    }
+}
+
+internal fun <T> numericFieldText(
+    local: String,
+    stored: String,
+    focused: Boolean,
+    parse: (String) -> T?,
+): String = if (focused || parse(local.ifEmpty { "0" }) == parse(stored)) local else stored
+
+@Composable
+internal fun ListFieldRow(
+    label: String,
+    values: List<String>,
+    editMode: Boolean,
+    onChange: (List<String>) -> Unit,
+    caution: String? = null,
+    showDivider: Boolean = true,
+) {
+    FieldRowFrame(
+        label = label,
+        caution = caution,
+        editMode = editMode,
+        showDivider = showDivider,
+        labelInField = true,
+    ) {
+        AnimatedFieldContent(editMode = editMode) { isEditing ->
+            if (isEditing) {
+                var local by rememberSaveable { mutableStateOf(formatListField(values)) }
+                var focused by remember { mutableStateOf(false) }
+                LaunchedEffect(values, focused) {
+                    local = listFieldText(local, values, focused)
+                }
+                ConfigTextField(
+                    label = label,
+                    value = local,
+                    onValueChange = { entry ->
+                        local = entry
+                        onChange(parseListField(entry))
+                    },
+                    modifier = Modifier.onFocusChanged { focused = it.isFocused },
+                )
+            } else {
+                ReadOnlyValue(value = formatListField(values))
+            }
+        }
+    }
+}
+
+internal fun parseListField(text: String): List<String> =
+    text.split(',', '\n').map(String::trim).filter(String::isNotEmpty)
+
+internal fun formatListField(values: List<String>): String = values.joinToString(", ")
+
+internal fun listFieldText(local: String, stored: List<String>, focused: Boolean): String =
+    if (focused || parseListField(local) == stored) local else formatListField(stored)
+
+internal fun readOnlyFieldText(value: String, masked: Boolean): String =
+    if (masked && value.isNotBlank()) MASKED_VALUE else value
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SwitchRow(
+    label: String,
+    value: Boolean,
+    editMode: Boolean,
+    onChange: (Boolean) -> Unit,
+    caution: String? = null,
+    showDivider: Boolean = true,
+) {
+    val motion = MaterialTheme.motionScheme
+    val spacing = MaterialTheme.spacing
+    FieldRowFrame(
+        label = label,
+        caution = caution,
+        editMode = editMode,
+        showDivider = showDivider,
+        labelSpoken = !editMode,
+        labelTrailing = {
+            AnimatedVisibility(
+                visible = editMode,
+                enter = fadeIn(motion.defaultEffectsSpec()) +
+                        expandVertically(motion.fastSpatialSpec()) +
+                        scaleIn(motion.fastSpatialSpec()),
+                exit = fadeOut(motion.defaultEffectsSpec()) +
+                        shrinkVertically(motion.fastSpatialSpec()) +
+                        scaleOut(motion.fastSpatialSpec()),
+            ) {
+                Switch(
+                    checked = value,
+                    onCheckedChange = onChange,
+                    modifier = Modifier.semantics { contentDescription = label },
+                )
+            }
+        },
+    ) {
+        AnimatedVisibility(
+            visible = !editMode,
+            enter = fadeIn(motion.defaultEffectsSpec()) +
+                    expandVertically(motion.fastSpatialSpec()),
+            exit = fadeOut(motion.defaultEffectsSpec()) +
+                    shrinkVertically(motion.fastSpatialSpec()),
+        ) {
+            ReadOnlyValue(
+                value = value.toString(),
+                modifier = Modifier.padding(top = spacing.small),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ConfigTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = true,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: (@Composable () -> Unit)? = null,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(text = label, fontFamily = FontFamily.Monospace) },
+        trailingIcon = trailingIcon,
+        singleLine = singleLine,
+        visualTransformation = visualTransformation,
+        minLines = if (singleLine) 1 else 3,
+        maxLines = if (singleLine) 1 else 6,
+        keyboardOptions = keyboardOptions,
+        textStyle = MaterialTheme.typography.bodyMedium.copy(
+            fontFamily = FontFamily.Monospace,
+        ),
+        shape = MaterialTheme.shapes.large,
+        placeholder = {
+            Text(
+                text = stringResource(R.string.profile_config_field_empty),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = FontFamily.Monospace,
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.66f),
+            )
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
+            focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.0f),
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.0f),
+            cursorColor = MaterialTheme.colorScheme.primary,
+            focusedLabelColor = MaterialTheme.colorScheme.primary,
+            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FieldRowFrame(
+    label: String,
+    caution: String?,
+    editMode: Boolean,
+    showDivider: Boolean,
+    labelInField: Boolean = false,
+    labelSpoken: Boolean = true,
+    labelTrailing: (@Composable RowScope.() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val spacing = MaterialTheme.spacing
+    val motion = MaterialTheme.motionScheme
+    val labelModifier = if (labelSpoken) Modifier else Modifier.clearAndSetSemantics {}
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.large, vertical = spacing.small),
+    ) {
+        AnimatedVisibility(
+            visible = !(editMode && labelInField),
+            enter = fadeIn(motion.defaultEffectsSpec()) +
+                    expandVertically(motion.fastSpatialSpec()),
+            exit = fadeOut(motion.defaultEffectsSpec()) +
+                    shrinkVertically(motion.fastSpatialSpec()),
+        ) {
+            if (labelTrailing != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FieldLabel(label, modifier = Modifier.weight(1f).then(labelModifier))
+                    labelTrailing()
+                }
+            } else {
+                FieldLabel(label, modifier = labelModifier)
+            }
+        }
+        content()
+        AnimatedHint(hint = caution, visible = editMode && !caution.isNullOrBlank())
+        AnimatedDivider(visible = showDivider && !editMode)
+    }
+}
+
+@Composable
+private fun FieldLabel(label: String, modifier: Modifier = Modifier) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelMedium,
+        fontFamily = FontFamily.Monospace,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AnimatedHint(hint: String?, visible: Boolean) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.fastSpatialSpec()),
+        exit = fadeOut(motion.defaultEffectsSpec()) + shrinkVertically(motion.fastSpatialSpec()),
+    ) {
+        HintLabel(hint.orEmpty())
+    }
+}
+
+@Composable
+private fun HintLabel(hint: String) {
+    val spacing = MaterialTheme.spacing
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xSmall),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = stringResource(R.string.profile_config_hint_prefix),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.tertiary,
+        )
+        Text(
+            text = hint,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun ReadOnlyValue(value: String, modifier: Modifier = Modifier) {
+    val displayValue = value.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.profile_config_field_empty)
+    val isEmpty = value.isBlank()
+
+    Text(
+        text = displayValue,
+        style = MaterialTheme.typography.bodyMedium,
+        fontFamily = FontFamily.Monospace,
+        color = if (isEmpty) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        maxLines = 6,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AnimatedDivider(visible: Boolean) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.fastSpatialSpec()),
+        exit = fadeOut(motion.defaultEffectsSpec()) + shrinkVertically(motion.fastSpatialSpec()),
+    ) {
+        HorizontalDivider(
+            modifier = Modifier.padding(top = MaterialTheme.spacing.small),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.16f),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AnimatedFieldContent(
+    editMode: Boolean,
+    content: @Composable (Boolean) -> Unit,
+) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedContent(
+        targetState = editMode,
+        transitionSpec = {
+            (fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.defaultEffectsSpec()))
+                .using(SizeTransform(clip = false) { _, _ -> motion.fastSpatialSpec() })
+        },
+        modifier = Modifier.padding(top = MaterialTheme.spacing.small),
+        label = "profile-field-content",
+    ) { isEditing ->
+        content(isEditing)
+    }
+}
