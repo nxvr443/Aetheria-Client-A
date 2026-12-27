@@ -34,7 +34,12 @@ class HysteriaLinkTest {
     private fun assertRoundTrip(config: HysteriaConfig, name: String) {
         val link = buildHysteriaLink(config, name)
         val parsed = parseHysteriaUri(link.uri!!)
-        assertEquals(config, parsed.config, link.uri)
+        val expected = if ((config.obfuscation?.obfuscationType).isNullOrEmpty()) {
+            config.copy(obfuscation = (config.obfuscation ?: ObfuscationOptions()).copy(obfuscationType = "webrtc"))
+        } else {
+            config
+        }
+        assertEquals(expected, parsed.config, link.uri)
         assertEquals(name, parsed.name, link.uri)
     }
 

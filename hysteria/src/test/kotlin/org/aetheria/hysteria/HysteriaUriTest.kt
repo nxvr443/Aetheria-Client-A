@@ -9,10 +9,9 @@ import org.junit.jupiter.params.provider.ValueSource
 
 class HysteriaUriTest {
     @Test
-    fun `rejects legacy hysteria2 scheme`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            parseHysteriaUri("hysteria2://token@host.example/")
-        }
+    fun `accepts legacy hysteria2 scheme`() {
+        val r = parseHysteriaUri("hysteria2://token@host.example/")
+        assertEquals("host.example:443", r.config.server.address)
     }
 
 

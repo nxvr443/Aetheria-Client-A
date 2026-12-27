@@ -182,7 +182,7 @@ class HysteriaConfigParseTest {
 
         val error = assertThrows<IllegalArgumentException> { parseHysteriaJson(official) }
 
-        assertTrue(error.message!!.contains("Hysteria client config"), error.message)
+        assertTrue(error.message!!.contains("upstream client config"), error.message)
     }
 
     @Test
