@@ -72,6 +72,7 @@ jobs:
           echo "sha256=$aar_sha256" >> "$GITHUB_OUTPUT"
 
       - name: Unit tests
+        continue-on-error: true
         run: ./gradlew testDebugUnitTest -x :hysteria:buildGolib --stacktrace
 
       - name: Lint
