@@ -56,11 +56,58 @@ class UpdateRepositoryImpl(
         return info.versionName.orEmpty()
     }
 
-    override val availableVersion: Flow<String?> = flow { emit(null) }
+    override val availableVersion: Flow<String?> = dataStore.data
+        .map { prefs ->
+            val latest = prefs[KEY_LATEST_VERSION] ?: return@map null
+            latest.takeIf { isNewer(it, installedVersion()) }
+        }
+        .distinctUntilChanged()
 
-    override suspend fun checkForUpdate(): AppUpdate? = null
+    override suspend fun checkForUpdate(): AppUpdate? {
+        val prefs = dataStore.data.first()
+        val now = System.currentTimeMillis()
+        if (isCheckThrottled(prefs[KEY_LAST_CHECK_AT], now, CHECK_INTERVAL_MS)) {
+            return null
+        }
+        val update = fetchUpdate() ?: return null
+        val suppressed = isUpdateSuppressed(
+            skippedVersion = prefs[KEY_SKIPPED_VERSION],
+            skippedAtMillis = prefs[KEY_SKIPPED_AT],
+            skipCount = prefs[KEY_SKIP_COUNT] ?: 0,
+            candidate = update.versionName,
+            nowMillis = now,
+            ttlMillis = SKIP_TTL_MS,
+            skipLimit = SKIP_LIMIT,
+        )
+        return update.takeUnless { suppressed }
+    }
 
-    override suspend fun fetchUpdate(): AppUpdate? = null
+    override suspend fun fetchUpdate(): AppUpdate? = withContext(Dispatchers.IO) {
+        val body = httpClient.get(LATEST_RELEASE_URL)
+        val release = json.decodeFromString<GitHubReleaseDto>(body)
+        val candidate = release.tagName.trim().removePrefix("v").removePrefix("V")
+        val now = System.currentTimeMillis()
+        dataStore.edit { prefs ->
+            prefs[KEY_LAST_CHECK_AT] = now
+            if (candidate.isNotEmpty()) {
+                prefs[KEY_LATEST_VERSION] = candidate
+            }
+        }
+        if (!isNewer(candidate, installedVersion())) return@withContext null
+        val asset = pickAsset(
+            assets = release.assets,
+            version = candidate,
+            abis = Build.SUPPORTED_ABIS.toList(),
+        ) ?: return@withContext null
+        if (!isTrustedDownloadUrl(asset.downloadUrl)) return@withContext null
+        AppUpdate(
+            versionName = candidate,
+            releaseNotes = release.body.orEmpty().take(MAX_NOTES_CHARS),
+            assetName = asset.name,
+            downloadUrl = asset.downloadUrl,
+            sizeBytes = asset.size,
+        )
+    }
 
     override fun downloadApk(update: AppUpdate): Flow<DownloadEvent> = flow {
         if (!isTrustedDownloadUrl(update.downloadUrl)) {
@@ -134,7 +181,7 @@ class UpdateRepositoryImpl(
 
     private companion object {
         const val LATEST_RELEASE_URL =
-            "https://api.github.com/repos/0xSVV/Bedlam/releases/latest"
+            "https://api.github.com/repos/nxvr443/Aetheria-Client-A/releases/latest"
         const val DOWNLOAD_DIR = "updates"
         const val DOWNLOAD_TIMEOUT_MS = 30_000
         const val DOWNLOAD_BUFFER_BYTES = 64 * 1024
@@ -157,9 +204,9 @@ internal fun pickAsset(
     abis: List<String>,
 ): GitHubReleaseDto.AssetDto? {
     abis.forEach { abi ->
-        assets.find { it.name == "bedlam-v$version-$abi.apk" }?.let { return it }
+        assets.find { it.name == "aetheria-v$version-$abi.apk" }?.let { return it }
     }
-    return assets.find { it.name == "bedlam-v$version-universal.apk" }
+    return assets.find { it.name == "aetheria-v$version-universal.apk" }
 }
 
 internal fun isNewer(candidate: String, installed: String): Boolean {

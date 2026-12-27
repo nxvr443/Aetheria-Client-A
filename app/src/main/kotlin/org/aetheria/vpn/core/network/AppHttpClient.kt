@@ -43,6 +43,6 @@ class AppHttpClient {
     private companion object {
         const val DEFAULT_TIMEOUT_MS = 10_000
         const val MAX_RESPONSE_BYTES = 5 * 1024 * 1024
-        const val USER_AGENT = "Bedlam/1.0"
+        const val USER_AGENT = "Aetheria-Android/1.0"
     }
 }
