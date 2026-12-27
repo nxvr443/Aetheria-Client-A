@@ -190,7 +190,7 @@ for abi in "${go_abis[@]}"; do
   aar_build_id[$abi]=$(go tool buildid "$library")
 done
 
-expected_files=$(for variant in "${variants[@]}"; do echo "bedlam-v$version_name-$variant.apk"; done | sort)
+expected_files=$(for variant in "${variants[@]}"; do echo "aetheria-v$version_name-$variant.apk"; done | sort)
 found_files=$(find "$outputs" -maxdepth 1 -type f -name '*.apk' -printf '%f\n' | sort)
 [ "$found_files" = "$expected_files" ] \
   || fail "Release outputs are [$(paste -sd' ' <<< "$found_files")], expected [$(paste -sd' ' <<< "$expected_files")]"
@@ -201,7 +201,7 @@ mkdir -p "$stage"
 all_signed=true
 : > "$work/apks.jsonl"
 for variant in "${variants[@]}"; do
-  file="bedlam-v$version_name-$variant.apk"
+  file="aetheria-v$version_name-$variant.apk"
   apk="$stage/$file"
   cp "$outputs/$file" "$apk"
 
@@ -268,7 +268,7 @@ if [ -n "${GITHUB_RUN_ID:-}" ]; then
   run_url="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/actions/runs/$GITHUB_RUN_ID/attempts/${GITHUB_RUN_ATTEMPT:-1}"
 fi
 
-manifest="$stage/bedlam-v$version_name-provenance.json"
+manifest="$stage/aetheria-v$version_name-provenance.json"
 jq -n \
   --arg repository "${GITHUB_REPOSITORY:-}" \
   --arg commit "$(git rev-parse HEAD)" \
