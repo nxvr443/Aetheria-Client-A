@@ -730,6 +730,7 @@ type rtpMediaState struct {
 	lastVideoFrameNs int64
 	lastVideoTSNano  int64
 	lastVideoPktNs   int64
+	videoCoverLevel  int32
 	frameClosed      bool
 	videoBurstFrame  bool
 	frameSlices      uint16
@@ -965,11 +966,23 @@ func (m *rtpMediaState) nextVideoFrame(now time.Time, payloadLen int, explicitMa
 }
 
 func (m *rtpMediaState) nextVideoKeepaliveLen() int {
-	// Compact static VP8 interframe keepalives (~92%) with occasional (~8%) refresh frames
-	if randBoolPct(8) {
-		return randRange(380, 680)
+	switch atomic.LoadInt32(&m.videoCoverLevel) {
+	case 2:
+		if randBoolPct(45) {
+			return randRange(460, 638)
+		}
+		return randRange(280, 480)
+	case 1:
+		if randBoolPct(25) {
+			return randRange(420, 638)
+		}
+		return randRange(220, 420)
+	default:
+		if randBoolPct(8) {
+			return randRange(380, 638)
+		}
+		return randRange(145, 360)
 	}
-	return randRange(145, 360)
 }
 
 func (m *rtpMediaState) nextAudioMeta(now time.Time, payloadLen int) (roc uint32, seq uint16, ts uint32, levelByte byte, keepaliveLen int) {
@@ -1359,6 +1372,17 @@ func wrapMediaPacketWithMeta(out []byte, payload []byte, media *rtpMediaState, n
 			mediaPayloadOffset = 28 + 3 + rtpFragHeaderLen
 			copy(out[mediaPayloadOffset:], payload)
 			totalLen = mediaPayloadOffset + len(payload)
+			maxPad := maxRTPFragPayload - 1 - len(payload)
+			if maxPad > 48 {
+				maxPad = 48
+			}
+			if maxPad > 0 && totalLen+maxPad+16 <= len(out) && randBoolPct(60) {
+				padLen := randRange(1, maxPad)
+				fillJunk(out[totalLen:totalLen+padLen], seq, ts)
+				out[totalLen+padLen-1] = byte(padLen)
+				totalLen += padLen
+				out[0] |= rtpFlagPadding
+			}
 		} else {
 			out[29] = vp8DataXByte
 			mediaPayloadOffset = 28 + 3
@@ -1529,6 +1553,13 @@ func unwrapRTPPacketWithFrag(dst []byte, raw []byte, rx, prevRx *srtpContext, fr
 	return 0, ssrc, seq, true
 }
 
+const (
+	rxCoverWindowNs      = int64(250 * time.Millisecond)
+	rxCoverHoldNs        = int64(600 * time.Millisecond)
+	rxCoverModerateBytes = int64(32 * 1024)
+	rxCoverHeavyBytes    = int64(128 * 1024)
+)
+
 type mediaSchedule struct {
 	persona                callPersona
 	lastVideoTxNano        int64
@@ -1537,6 +1568,74 @@ type mediaSchedule struct {
 	nextTWCCNano           int64
 	lastTWCCSentNano       int64
 	rtcpAudioTurn          uint32
+	rxWindowStartNano      int64
+	rxWindowBytes          int64
+	rxCoverUntilNano       int64
+	rxCoverLevel           int32
+}
+
+func (s *mediaSchedule) recordRXBytes(media *rtpMediaState, n int, nowNs int64) {
+	if n <= 0 {
+		return
+	}
+	winStart := atomic.LoadInt64(&s.rxWindowStartNano)
+	if winStart == 0 || nowNs-winStart >= rxCoverWindowNs {
+		if atomic.CompareAndSwapInt64(&s.rxWindowStartNano, winStart, nowNs) {
+			prevBytes := atomic.SwapInt64(&s.rxWindowBytes, int64(n))
+			sample := prevBytes
+			if int64(n) > sample {
+				sample = int64(n)
+			}
+			var lvl int32
+			if sample >= rxCoverHeavyBytes {
+				lvl = 2
+			} else if sample >= rxCoverModerateBytes {
+				lvl = 1
+			}
+			if lvl > 0 {
+				atomic.StoreInt32(&s.rxCoverLevel, lvl)
+				atomic.StoreInt64(&s.rxCoverUntilNano, nowNs+rxCoverHoldNs)
+				if media != nil {
+					atomic.StoreInt32(&media.videoCoverLevel, lvl)
+				}
+			} else if nowNs >= atomic.LoadInt64(&s.rxCoverUntilNano) {
+				atomic.StoreInt32(&s.rxCoverLevel, 0)
+				if media != nil {
+					atomic.StoreInt32(&media.videoCoverLevel, 0)
+				}
+			}
+			return
+		}
+	}
+	total := atomic.AddInt64(&s.rxWindowBytes, int64(n))
+	var lvl int32
+	if total >= rxCoverHeavyBytes {
+		lvl = 2
+	} else if total >= rxCoverModerateBytes {
+		lvl = 1
+	}
+	if lvl > 0 && lvl >= atomic.LoadInt32(&s.rxCoverLevel) {
+		atomic.StoreInt32(&s.rxCoverLevel, lvl)
+		atomic.StoreInt64(&s.rxCoverUntilNano, nowNs+rxCoverHoldNs)
+		if media != nil {
+			atomic.StoreInt32(&media.videoCoverLevel, lvl)
+		}
+	}
+}
+
+func (s *mediaSchedule) activeCoverLevel(media *rtpMediaState, nowNs int64) int32 {
+	lvl := atomic.LoadInt32(&s.rxCoverLevel)
+	if lvl == 0 {
+		return 0
+	}
+	if nowNs >= atomic.LoadInt64(&s.rxCoverUntilNano) {
+		atomic.StoreInt32(&s.rxCoverLevel, 0)
+		if media != nil {
+			atomic.StoreInt32(&media.videoCoverLevel, 0)
+		}
+		return 0
+	}
+	return lvl
 }
 
 func (s *mediaSchedule) init(nowNano int64) {
@@ -1557,6 +1656,7 @@ func (s *mediaSchedule) shouldSendAudioKeepalive(media *rtpMediaState, nowNs int
 
 func (s *mediaSchedule) shouldSendVideoKeepalive(nowNs int64, isActive bool) bool {
 	s.persona.ensureInit()
+	lvl := s.activeCoverLevel(nil, nowNs)
 	nextVK := atomic.LoadInt64(&s.nextVideoKeepaliveNano)
 	if nextVK == 0 {
 		atomic.CompareAndSwapInt64(&s.nextVideoKeepaliveNano, 0, nowNs+int64(randRange(s.persona.videoKeepaliveMinMs, s.persona.videoKeepaliveMaxMs))*int64(time.Millisecond))
@@ -1564,6 +1664,22 @@ func (s *mediaSchedule) shouldSendVideoKeepalive(nowNs int64, isActive bool) boo
 	}
 	if nowNs < nextVK {
 		return false
+	}
+	if lvl == 2 {
+		lastVid := atomic.LoadInt64(&s.lastVideoTxNano)
+		if lastVid != 0 && nowNs-lastVid < int64(28*time.Millisecond) {
+			atomic.CompareAndSwapInt64(&s.nextVideoKeepaliveNano, nextVK, lastVid+int64(randRange(33, 60))*int64(time.Millisecond))
+			return false
+		}
+		return atomic.CompareAndSwapInt64(&s.nextVideoKeepaliveNano, nextVK, nowNs+int64(randRange(33, 60))*int64(time.Millisecond))
+	}
+	if lvl == 1 {
+		lastVid := atomic.LoadInt64(&s.lastVideoTxNano)
+		if lastVid != 0 && nowNs-lastVid < int64(48*time.Millisecond) {
+			atomic.CompareAndSwapInt64(&s.nextVideoKeepaliveNano, nextVK, lastVid+int64(randRange(55, 95))*int64(time.Millisecond))
+			return false
+		}
+		return atomic.CompareAndSwapInt64(&s.nextVideoKeepaliveNano, nextVK, nowNs+int64(randRange(55, 95))*int64(time.Millisecond))
 	}
 	if isActive {
 		lastVid := atomic.LoadInt64(&s.lastVideoTxNano)
@@ -2517,6 +2633,7 @@ func (c *ServerPacketConn) mediaAndCleanupWorker() {
 					}
 				}
 				if sess.sched.shouldSendVideoKeepalive(nowNano, isActive) {
+					sess.sched.activeCoverLevel(&sess.media, nowNano)
 					if err := c.sendWrappedRTP(nil, box.addr, sess, false, false, nil, true, false); errors.Is(err, net.ErrClosed) {
 						closedErr = true
 						return false
@@ -2932,6 +3049,7 @@ func (c *ServerPacketConn) ReadFrom(p []byte) (n int, addr net.Addr, err error) 
 			atomic.StoreInt64(&sess.lastSeenNano, nowNs)
 			if payloadLen > 0 {
 				atomic.StoreInt64(&sess.lastRTPNano, nowNs)
+				sess.sched.recordRXBytes(&sess.media, payloadLen, nowNs)
 			}
 			sess.remoteAddr.Store(remoteAddrBox{addr: addr})
 			peerTS := binary.BigEndian.Uint32(raw[4:8])
@@ -3589,6 +3707,7 @@ func (c *ClientPacketConn) keepaliveWorker() {
 				}
 			}
 			if lastActive != 0 && c.sched.shouldSendVideoKeepalive(nowNs, isActive) {
+				c.sched.activeCoverLevel(&c.media, nowNs)
 				if err := c.sendWrappedRTP(nil, rAddr, false, false, nil, true, false); errors.Is(err, net.ErrClosed) {
 					return
 				}
@@ -3777,6 +3896,7 @@ func (c *ClientPacketConn) ReadFrom(p []byte) (n int, addr net.Addr, err error) 
 			}
 			if payloadLen > 0 {
 				atomic.StoreInt64(&c.lastActivityNano, nowNs)
+				c.sched.recordRXBytes(&c.media, payloadLen, nowNs)
 			}
 			peerTS := binary.BigEndian.Uint32(raw[4:8])
 			queued := c.media.recordPeerRTP(peerSSRC, peerSeq, peerTS, isVideo, raw, now)
